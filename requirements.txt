@@ -1,0 +1,54 @@
+# Dependencies for these dotfiles (Ubuntu / Debian)
+# Install with:
+#   sudo apt install $(grep -v '^#' requirements.txt)
+
+# Dotfiles management
+stow
+git
+
+# Sway desktop
+sway
+swaybg
+swayidle
+swaylock
+waybar
+foot
+fuzzel
+mako-notifier
+kanshi
+xwayland
+
+# Wayland utilities
+grim
+slurp
+wl-clipboard
+cliphist
+brightnessctl
+libnotify-bin
+udiskie
+lxpolkit
+
+# Audio
+pipewire
+pipewire-pulse
+wireplumber
+pavucontrol
+
+# Portals and app integration
+xdg-desktop-portal-wlr
+xdg-desktop-portal-gtk
+qt6-wayland
+
+# Fonts
+fonts-jetbrains-mono
+fonts-noto-core
+fonts-noto-color-emoji
+
+# CLI tools
+neovim
+btop
+bat
+
+# Media
+mpv
+imv
