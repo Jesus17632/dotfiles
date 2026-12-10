@@ -1,0 +1,33 @@
+@define-color theme_bg_color #081017;
+@define-color theme_base_color #081017;
+@define-color insensitive_bg_color #081017;
+
+window,
+paned,
+treeview.view,
+iconview.view,
+menubar,
+toolbar,
+statusbar,
+box {
+    background-color: #081017;
+}
+
+entry {
+    background-color: #0d1924;
+    color: #dce8ff;
+}
+
+treeview.view:selected,
+iconview.view:selected {
+    background-color: rgba(196, 34, 44, 0.45);
+    color: #dce8ff;
+}
+
+treeview header button,
+scrolledwindow,
+viewport {
+    background-color: #081017;
+    color: #8fa3bf;
+    border-color: #132230;
+}

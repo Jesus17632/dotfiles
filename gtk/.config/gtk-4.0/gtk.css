@@ -1,0 +1,11 @@
+@define-color window_bg_color #081017;
+@define-color window_fg_color #dce8ff;
+@define-color view_bg_color #081017;
+@define-color view_fg_color #dce8ff;
+@define-color headerbar_bg_color #081017;
+@define-color headerbar_fg_color #dce8ff;
+@define-color sidebar_bg_color #060c12;
+@define-color sidebar_fg_color #dce8ff;
+@define-color accent_bg_color #c4222c;
+@define-color accent_fg_color #dce8ff;
+@define-color accent_color #ff3d48;

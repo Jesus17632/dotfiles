@@ -1,0 +1,117 @@
+* {
+    border: none;
+    border-radius: 0;
+    font-family: "Inter", "Noto Sans", sans-serif;
+    font-size: 13px;
+    min-height: 0;
+    margin: 0;
+    padding: 0;
+}
+
+window#waybar {
+    background-color: rgba(8, 16, 23, 0.85);
+    color: #DCE8FF;
+}
+
+tooltip {
+    background-color: #081017;
+    border: 1px solid #C4222C;
+}
+
+tooltip label {
+    color: #DCE8FF;
+    padding: 4px;
+}
+
+/* ===== Workspaces ===== */
+#workspaces button {
+    min-width: 30px;
+    min-height: 30px;
+    padding: 0;
+    margin: 0;
+    background-color: transparent;
+    color: #3C5862;
+    border-bottom: 3px solid transparent;
+}
+
+#workspaces button.visible {
+    color: #DCE8FF;
+}
+
+#workspaces button.focused {
+    background-color: #0D272E;
+    color: #DCE8FF;
+    font-weight: bold;
+    border-bottom: 3px solid #C4222C;
+}
+
+#workspaces button.urgent {
+    background-color: #D36168;
+    color: #DCE8FF;
+}
+
+/* ===== Modo resize (junto a los workspaces) ===== */
+#mode {
+    background-color: #C4222C;
+    color: #081017;
+    font-weight: bold;
+    padding: 0 12px;
+    margin-left: 6px;
+}
+
+/* ===== Módulos ===== */
+#cpu, #temperature, #memory, #custom-gpu, #tray,
+#backlight, #pulseaudio, #bluetooth, #battery, #network, #clock {
+    padding: 0 4px;
+    margin: 0;
+    color: #DCE8FF;
+}
+
+#cpu {
+    padding-right: 2px;
+}
+
+#temperature {
+    padding: 0 4px 0 0;
+    color: #5A7A9A;
+}
+
+#temperature.critical {
+    color: #FF0000;
+    font-weight: bold;
+}
+
+#tray {
+    padding: 0 8px;
+}
+
+#bluetooth.connected {
+    font-weight: bold;
+}
+
+/* ===== Batería ===== */
+#battery.warning:not(.charging) {
+    color: #E0A030;
+}
+
+#battery.critical:not(.charging) {
+    background-color: #C4222C;
+    color: #081017;
+    font-weight: bold;
+}
+
+/* ===== Red ===== */
+#network {
+    color: #C4222C;
+    font-weight: bold;
+}
+
+#network.disconnected {
+    color: #3C5862;
+    font-weight: normal;
+}
+
+#clock {
+    font-weight: bold;
+    padding-right: 8px;
+}
