@@ -39,7 +39,7 @@
 
 ## What gets installed
 
-Everything below comes from the Ubuntu repositories and is listed in [`requirements.txt`](requirements.txt).
+The packages below come from the Ubuntu repositories and are listed in [`requirements.txt`](requirements.txt).
 
 | Category | Packages | What for |
 |---|---|---|
@@ -55,11 +55,11 @@ Everything below comes from the Ubuntu repositories and is listed in [`requireme
 | **Fonts** | `fonts-inter` `fonts-jetbrains-mono` `fonts-noto-core` `fonts-noto-color-emoji` | Interface, notifications and emoji |
 | **Dotfiles** | `git` `stow` | Download the repository and create the symlinks |
 
-### Theme (optional)
+### Theme, icons and cursor
 
-These are not in the Ubuntu repositories. Without them, the system defaults are used.
+These are not in the Ubuntu repositories, so a copy is included in [`assets/`](assets). See [Credits](#credits) for the authors.
 
-| | Name | Source |
+| | Name | Original project |
 |---|---|---|
 | **GTK theme** | Orchis-Yellow-Dark | [vinceliuice/Orchis-theme](https://github.com/vinceliuice/Orchis-theme) |
 | **Icons** | kora-yellow | [bikass/kora](https://github.com/bikass/kora) |
@@ -81,6 +81,8 @@ for d in btop fastfetch foot fuzzel gtk-3.0 gtk-4.0 mako sway waybar; do
   mv ~/.config/$d ~/dotfiles-backup/ 2>/dev/null
 done
 
+mkdir -p ~/.local/share
+cp -a assets/. ~/.local/share/
 stow --no-folding bash btop fastfetch foot fuzzel gtk mako scripts sway waybar
 ```
 
@@ -99,6 +101,7 @@ Already installed? Get the latest version with:
 cd ~/.dotfiles
 git pull
 sudo apt install -y $(grep -v '^#' requirements.txt)
+cp -a assets/. ~/.local/share/
 stow --no-folding bash btop fastfetch foot fuzzel gtk mako scripts sway waybar
 swaymsg reload
 ```
@@ -256,19 +259,29 @@ mv ~/.bashrc ~/.profile ~/.inputrc ~/.gtkrc-2.0 ~/dotfiles-backup/ 2>/dev/null
 for d in btop fastfetch foot fuzzel gtk-3.0 gtk-4.0 mako sway waybar; do mv ~/.config/$d ~/dotfiles-backup/ 2>/dev/null; done
 ```
 
-**5. Preview the symlinks.** `-n` changes nothing and `-v` shows what would happen.
+**5. Install the theme, icons and cursor.** They are copied instead of linked, because Flatpak apps may not be able to follow links into this repository.
+
+```bash
+mkdir -p ~/.local/share
+```
+
+```bash
+cp -a assets/. ~/.local/share/
+```
+
+**6. Preview the symlinks.** `-n` changes nothing and `-v` shows what would happen.
 
 ```bash
 stow -nv --no-folding bash btop fastfetch foot fuzzel gtk mako scripts sway waybar
 ```
 
-**6. Create the symlinks**, if there were no conflicts.
+**7. Create the symlinks**, if there were no conflicts.
 
 ```bash
 stow --no-folding bash btop fastfetch foot fuzzel gtk mako scripts sway waybar
 ```
 
-**7. Start Sway.** Log out and log in on `tty1`. If your system boots into a graphical login, press `Ctrl` + `Alt` + `F3`, log in and run:
+**8. Start Sway.** Log out and log in on `tty1`. If your system boots into a graphical login, press `Ctrl` + `Alt` + `F3`, log in and run:
 
 ```bash
 sway --unsupported-gpu
@@ -340,13 +353,15 @@ Run these commands from `~/.dotfiles`. The `--no-folding` option links individua
 ├── scripts/       → ~/.local/bin/wifi-menu, ~/.local/bin/bt-menu
 ├── sway/          → ~/.config/sway/
 ├── waybar/        → ~/.config/waybar/
+├── assets/          theme, icons and cursor, copied to ~/.local/share/
 ├── screenshots/     images for this README
+├── LICENSES/        license of the bundled themes
 ├── wallpaper/       read directly by Sway
 ├── requirements.txt
 └── README.md
 ```
 
-`screenshots/` and `wallpaper/` are not Stow packages, so they are not in the `stow` commands.
+`assets/`, `screenshots/`, `LICENSES/` and `wallpaper/` are not Stow packages, so they are not in the `stow` commands.
 
 </details>
 
@@ -363,6 +378,12 @@ Remove all the symlinks:
 cd ~/.dotfiles && stow -D bash btop fastfetch foot fuzzel gtk mako scripts sway waybar
 ```
 
+Remove the theme, icons and cursor:
+
+```bash
+rm -r ~/.local/share/icons/kora-yellow ~/.local/share/icons/Future-cursors ~/.local/share/themes/Orchis-Yellow-Dark
+```
+
 Then move your old files back from `~/dotfiles-backup`. The installed packages stay on your system.
 
 </details>
@@ -372,3 +393,11 @@ Then move your old files back from `~/dotfiles-backup`. The installed packages s
 - `bat` is called `batcat` on Ubuntu. Aliases in `.bashrc` map both `bat` and `cat` to it.
 - Put your personal aliases in `~/.bash_aliases`. `.bashrc` loads it and it is not part of this repository.
 - Wi-Fi passwords, SSH keys and tokens are never stored here.
+
+## Credits
+
+The theme, icons and cursor in `assets/` belong to their authors and are distributed under the [GPL-3.0](LICENSES/GPL-3.0.txt) license:
+
+- [Orchis](https://github.com/vinceliuice/Orchis-theme) by vinceliuice
+- [kora](https://github.com/bikass/kora) by bikass
+- [Future-cursors](https://github.com/yeyushengfan258/Future-cursors) by yeyushengfan258
