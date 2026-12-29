@@ -26,6 +26,14 @@
 |:---:|:---:|
 | <img src="screenshots/wifi.png" alt="Wi-Fi menu" width="400"> | <img src="screenshots/bluetooth.png" alt="Bluetooth menu" width="400"> |
 
+## Memory usage
+
+About **1.3 GiB of RAM** right after boot, with Sway, Waybar and one terminal open.
+
+<img src="screenshots/terminal.png" alt="fastfetch showing memory usage after boot" width="700">
+
+> Measured on an Alienware m16 R1 with the NVIDIA driver loaded. Your numbers will vary.
+
 ## Features
 
 - **Consistent look:** one dark palette with red accents across the bar, menus, terminal and notifications.
@@ -401,3 +409,7 @@ The theme, icons and cursor in `assets/` belong to their authors and are distrib
 - [Orchis](https://github.com/vinceliuice/Orchis-theme) by vinceliuice
 - [kora](https://github.com/bikass/kora) by bikass
 - [Future-cursors](https://github.com/yeyushengfan258/Future-cursors) by yeyushengfan258
+
+## License
+
+My configs and scripts are released under the [GPL-3.0](LICENSE) license: you can use, modify and share them, as long as you keep them under the same license and give credit.
