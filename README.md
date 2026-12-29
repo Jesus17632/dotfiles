@@ -1,180 +1,374 @@
+<div align="center">
+
 # dotfiles
 
-Personal configuration files for my Sway setup on Ubuntu, managed with [GNU Stow](https://www.gnu.org/software/stow/).
+**A dark red Sway desktop for Ubuntu, managed with GNU Stow**
 
-<!-- Add screenshots/desktop.png and uncomment the next line -->
-<!-- ![desktop](screenshots/desktop.png) -->
+![Ubuntu](https://img.shields.io/badge/Ubuntu-26.04-C4222C?style=flat-square&labelColor=081017)
+![Sway](https://img.shields.io/badge/WM-Sway-C4222C?style=flat-square&labelColor=081017)
+![Shell](https://img.shields.io/badge/Shell-bash-C4222C?style=flat-square&labelColor=081017)
+![Stow](https://img.shields.io/badge/Managed%20with-Stow-C4222C?style=flat-square&labelColor=081017)
 
-## Setup
+<img src="screenshots/launcher.png" alt="Desktop with the app launcher open" width="100%">
 
-| | |
-|---|---|
-| **OS** | Ubuntu 26.04 |
-| **WM** | Sway (Wayland) |
-| **Bar** | Waybar |
-| **Terminal** | foot |
-| **Launcher** | fuzzel |
-| **Notifications** | mako |
-| **File manager** | Nautilus |
-| **Shell** | bash |
-| **Fonts** | Inter, JetBrains Mono |
-| **Hardware** | Alienware m16 R1 (Intel + NVIDIA) |
+[Features](#features) ·
+[What gets installed](#what-gets-installed) ·
+[Quick install](#quick-install) ·
+[Update](#update) ·
+[Keybindings](#keybindings) ·
+[Customize](#customize)
 
-Menus and comments are in Spanish.
+</div>
 
-## Structure
+## Screenshots
 
-Each folder is a Stow package. Inside it, files are laid out exactly as they would be in `$HOME`, so Stow knows where to create the symlinks.
+| Wi-Fi menu | Bluetooth menu |
+|:---:|:---:|
+| <img src="screenshots/wifi.png" alt="Wi-Fi menu" width="400"> | <img src="screenshots/bluetooth.png" alt="Bluetooth menu" width="400"> |
 
-```
-~/.dotfiles/
-├── bash/        → ~/.bashrc, ~/.profile, ~/.inputrc
-├── btop/        → ~/.config/btop/
-├── fastfetch/   → ~/.config/fastfetch/
-├── foot/        → ~/.config/foot/
-├── fuzzel/      → ~/.config/fuzzel/
-├── gtk/         → ~/.config/gtk-3.0/, ~/.config/gtk-4.0/, ~/.gtkrc-2.0
-├── mako/        → ~/.config/mako/
-├── scripts/     → ~/.local/bin/wifi-menu, ~/.local/bin/bt-menu
-├── sway/        → ~/.config/sway/
-├── waybar/      → ~/.config/waybar/
-├── wallpaper/   (not a Stow package, Sway reads it from here)
-├── requirements.txt
-└── README.md
-```
+## Features
 
-## Installation
+- **Consistent look:** one dark palette with red accents across the bar, menus, terminal and notifications.
+- **Wi-Fi menu:** connect, scan, join hidden networks and forget saved ones, without leaving the keyboard.
+- **Bluetooth menu:** pair and connect in a single step, with battery level when the device reports it.
+- **Audio, clipboard and app menus:** all of them use fuzzel, so they look and work the same way.
+- **System info in the bar:** CPU, RAM, GPU, temperature, brightness, volume and battery.
+- **Easy to undo:** every config is a symlink, so removing it leaves your system clean.
 
-### Step 1: Install Git
+> The menus and the comments in the configs are in Spanish.
+
+## What gets installed
+
+Everything below comes from the Ubuntu repositories and is listed in [`requirements.txt`](requirements.txt).
+
+| Category | Packages | What for |
+|---|---|---|
+| **Desktop** | `sway` `swaybg` `swayidle` `swaylock` `xwayland` `x11-xserver-utils` | Window manager, wallpaper, idle and lock screen, support for X11 apps |
+| **Bar and menus** | `waybar` `fuzzel` | Top bar, app launcher and menus |
+| **Notifications** | `mako-notifier` `libnotify-bin` | Show and send notifications |
+| **Terminal** | `foot` `neovim` `btop` `nvtop` `fastfetch` `bat` `fzf` | Terminal, editor, system and GPU monitors, system info, file viewer, fuzzy search |
+| **Files and media** | `nautilus` `mpv` `imv` | File manager, video player, image viewer |
+| **Network and Bluetooth** | `network-manager` `bluez` `libspa-0.2-bluetooth` `rfkill` | Wi-Fi, Bluetooth and Bluetooth audio |
+| **Audio** | `pipewire` `pipewire-pulse` `wireplumber` `pavucontrol` `playerctl` `pulseaudio-utils` | Sound, volume control and media keys |
+| **Screenshots and clipboard** | `grim` `slurp` `wl-clipboard` `cliphist` | Capture the screen, copy, and clipboard history |
+| **System integration** | `brightnessctl` `lxpolkit` `xdg-desktop-portal-wlr` `xdg-desktop-portal-gtk` `qt6-wayland` | Brightness keys, password prompts, screen sharing, Qt apps |
+| **Fonts** | `fonts-inter` `fonts-jetbrains-mono` `fonts-noto-core` `fonts-noto-color-emoji` | Interface, notifications and emoji |
+| **Dotfiles** | `git` `stow` | Download the repository and create the symlinks |
+
+### Theme (optional)
+
+These are not in the Ubuntu repositories. Without them, the system defaults are used.
+
+| | Name | Source |
+|---|---|---|
+| **GTK theme** | Orchis-Yellow-Dark | [vinceliuice/Orchis-theme](https://github.com/vinceliuice/Orchis-theme) |
+| **Icons** | kora-yellow | [bikass/kora](https://github.com/bikass/kora) |
+| **Cursor** | Future-cursors | [yeyushengfan258/Future-cursors](https://github.com/yeyushengfan258/Future-cursors) |
+
+## Quick install
+
+For a fresh Ubuntu system. It moves your current configs to `~/dotfiles-backup` before linking the new ones.
 
 ```bash
-sudo apt update
-sudo apt install -y git
-```
-
-### Step 2: Clone the repository
-
-Clone it into `~/.dotfiles`. The location matters: Stow uses the parent folder (`~`) as the target, and Sway loads the wallpaper from `~/.dotfiles/wallpaper/`.
-
-```bash
+sudo apt update && sudo apt install -y git
 git clone https://github.com/Jesus17632/dotfiles.git ~/.dotfiles
 cd ~/.dotfiles
-```
-
-### Step 3: Install dependencies
-
-`requirements.txt` lists the packages these configs need. Comment lines (`#`) are filtered out before passing the list to apt.
-
-```bash
 sudo apt install -y $(grep -v '^#' requirements.txt)
-```
 
-> If a package is not available on your version (for example `cliphist` on older releases), remove it from the list and run the command again.
-
-The GTK theme (Orchis-Yellow-Dark), icons (kora-yellow) and cursor (Future-cursors) are not in the Ubuntu repositories and must be installed separately. Without them, the system defaults are used.
-
-### Step 4: Back up existing configs
-
-Stow does not overwrite existing files. If a config already exists (Ubuntu ships a default `~/.bashrc`, for example), it reports a conflict and stops. Move those files to a backup folder first:
-
-```bash
 mkdir -p ~/dotfiles-backup
 mv ~/.bashrc ~/.profile ~/.inputrc ~/.gtkrc-2.0 ~/dotfiles-backup/ 2>/dev/null
 for d in btop fastfetch foot fuzzel gtk-3.0 gtk-4.0 mako sway waybar; do
   mv ~/.config/$d ~/dotfiles-backup/ 2>/dev/null
 done
-```
 
-### Step 5: Preview the symlinks
-
-`-n` performs no changes and `-v` shows what would happen.
-
-```bash
-stow -nv --no-folding bash btop fastfetch foot fuzzel gtk mako scripts sway waybar
-```
-
-### Step 6: Create the symlinks
-
-If there are no conflicts:
-
-```bash
 stow --no-folding bash btop fastfetch foot fuzzel gtk mako scripts sway waybar
 ```
 
-`--no-folding` links individual files instead of whole folders, so other programs do not write inside the repository.
+Then log out and log in on the first text console (`tty1`). Sway starts automatically.
 
-### Step 7: Adjust it to your hardware
+> [!TIP]
+> Before starting Sway, check [Customize](#customize) to set your display scale and keyboard layout.
 
-- **Display:** `sway/.config/sway/config` sets a scale of 1.5 for `eDP-1`. List your outputs with `swaymsg -t get_outputs`.
-- **Keyboard:** the layout is `us` with the `altgr-intl` variant.
-- **GPU:** `~/.profile` starts Sway with `--unsupported-gpu`, which is needed with the proprietary NVIDIA driver. The GPU module in Waybar also expects NVIDIA.
+If you prefer to understand each command, follow the [step-by-step installation](#step-by-step-installation).
 
-### Step 8: Start Sway
+## Update
 
-Log out and log in on the first TTY (`tty1`). `~/.profile` starts Sway automatically.
+Already installed? Get the latest version with:
+
+```bash
+cd ~/.dotfiles
+git pull
+sudo apt install -y $(grep -v '^#' requirements.txt)
+stow --no-folding bash btop fastfetch foot fuzzel gtk mako scripts sway waybar
+swaymsg reload
+```
+
+If `git pull` complains about local changes, save them first with `git stash`, pull again, and restore them with `git stash pop`.
 
 ## Keybindings
 
 `Super` is the Windows key.
 
+### Apps and menus
+
 | Keys | Action |
 |---|---|
-| `Super + Enter` | Terminal |
-| `Super + D` | App launcher |
-| `Super + Shift + F` | File manager |
-| `Super + I` | Wi-Fi menu |
-| `Super + B` | Bluetooth menu |
-| `Super + Shift + V` | Audio output menu |
-| `Super + C` | Clipboard history |
-| `Super + Shift + S` | Screenshot of an area, to clipboard |
-| `Print` | Full screenshot, to clipboard |
-| `Super + Shift + Q` | Close window |
-| `Super + F` | Fullscreen |
-| `Super + Shift + Space` | Toggle floating |
-| `Super + arrows` or `H J K L` | Move focus |
-| `Super + Shift + arrows` or `H J K L` | Move window |
-| `Super + 1…0` | Go to workspace |
-| `Super + Shift + 1…0` | Move window to workspace |
-| `Super + R` | Resize mode (`Esc` to exit) |
-| `Super + T` | Toggle touchpad |
-| `Super + Escape` | Lock screen |
-| `Super + Shift + C` | Reload Sway |
-| `Super + Shift + E` | Exit Sway |
+| `Super` + `Enter` | Terminal |
+| `Super` + `D` | App launcher |
+| `Super` + `Shift` + `F` | File manager |
+| `Super` + `I` | Wi-Fi menu |
+| `Super` + `B` | Bluetooth menu |
+| `Super` + `Shift` + `V` | Audio output menu |
+| `Super` + `C` | Clipboard history |
 
-## Usage
+### Windows and workspaces
 
-### Update the configs on this machine
+| Keys | Action |
+|---|---|
+| `Super` + `Shift` + `Q` | Close window |
+| `Super` + `F` | Fullscreen |
+| `Super` + `Shift` + `Space` | Toggle floating |
+| `Super` + arrows, or `H` `J` `K` `L` | Move focus |
+| `Super` + `Shift` + arrows, or `H` `J` `K` `L` | Move window |
+| `Super` + `R` | Resize mode, `Esc` to exit |
+| `Super` + `1` to `0` | Go to workspace |
+| `Super` + `Shift` + `1` to `0` | Move window to workspace |
 
-Every config is a symlink, so editing `~/.config/sway/config` edits the file inside the repository. Commit and push as usual:
+### System
 
-```bash
-cd ~/.dotfiles
-git status
-git add -A
-git commit -m "Describe the change"
-git push
+| Keys | Action |
+|---|---|
+| `Print` | Full screenshot, to the clipboard |
+| `Super` + `Shift` + `S` | Screenshot of an area, to the clipboard |
+| `Super` + `T` | Toggle touchpad |
+| `Super` + `Escape` | Lock screen |
+| `Super` + `Shift` + `C` | Reload Sway |
+| `Super` + `Shift` + `E` | Exit Sway |
+
+## Customize
+
+Unless noted, these settings are in `~/.config/sway/config`. Press `Super` + `Shift` + `C` to apply the changes.
+
+### Display scale
+
+The default is `1.5`, meant for a 16-inch 2560x1600 laptop screen. If everything looks too big, lower it:
+
+```
+output eDP-1 scale 1
 ```
 
-### Sync changes on another machine
+`1` suits most 1080p screens, and `1.25` is a middle ground. `eDP-1` is usually the built-in laptop screen. To see the names of yours:
+
+```bash
+swaymsg -t get_outputs
+```
+
+### Wallpaper
+
+Replace `~/.dotfiles/wallpaper/wallpaper.jpg` with your own image, or change the path:
+
+```
+output * bg ~/Pictures/my-wallpaper.jpg fill
+```
+
+### Keyboard layout
+
+The default is US English with accents on the right `Alt` key. Look for the `input type:keyboard` block:
+
+| Layout | Settings |
+|---|---|
+| US English with accents (default) | `xkb_layout us` and `xkb_variant altgr-intl` |
+| US English | `xkb_layout us` |
+| Spanish (Spain) | `xkb_layout es` |
+| Spanish (Latin America) | `xkb_layout latam` |
+
+Remove the `xkb_variant` line when you use a layout that does not list one. To use two layouts and switch between them with `Alt` + `Shift`:
+
+```
+input type:keyboard {
+    xkb_layout us,latam
+    xkb_options grp:alt_shift_toggle
+}
+```
+
+### GPU
+
+Sway starts from `~/.profile` with the `--unsupported-gpu` option:
+
+| Your GPU | What to do |
+|---|---|
+| **NVIDIA**, proprietary driver | Leave it as it is. Sway refuses to start without this option |
+| **Intel or AMD** | Nothing. The option has no effect |
+
+Two more details:
+
+- `WLR_NO_HARDWARE_CURSORS=1`, also in `~/.profile`, avoids cursor problems on NVIDIA. You can delete that line on Intel or AMD.
+- In Waybar, the GPU module only reads NVIDIA cards and shows `off` on the rest. The temperature module reads Intel CPUs. Remove them from `modules-left` in `~/.config/waybar/config` if you do not need them.
+
+## More details
+
+### Step-by-step installation
+
+<details>
+<summary><b>Show the steps</b></summary>
+
+<br>
+
+**1. Install Git**, needed to download the repository.
+
+```bash
+sudo apt update
+```
+
+```bash
+sudo apt install -y git
+```
+
+**2. Clone the repository** into `~/.dotfiles`. Keep this exact location: Stow links into the parent folder (`~`), and Sway loads the wallpaper from here.
+
+```bash
+git clone https://github.com/Jesus17632/dotfiles.git ~/.dotfiles
+```
 
 ```bash
 cd ~/.dotfiles
-git pull
+```
+
+**3. Install the packages.** `grep` skips the comment lines and passes the rest to apt.
+
+```bash
+sudo apt install -y $(grep -v '^#' requirements.txt)
+```
+
+If apt cannot find a package, remove it from `requirements.txt` and run the command again.
+
+**4. Back up your current configs.** Stow never overwrites files. If one already exists, it reports a conflict and stops.
+
+```bash
+mkdir -p ~/dotfiles-backup
+```
+
+```bash
+mv ~/.bashrc ~/.profile ~/.inputrc ~/.gtkrc-2.0 ~/dotfiles-backup/ 2>/dev/null
+```
+
+```bash
+for d in btop fastfetch foot fuzzel gtk-3.0 gtk-4.0 mako sway waybar; do mv ~/.config/$d ~/dotfiles-backup/ 2>/dev/null; done
+```
+
+**5. Preview the symlinks.** `-n` changes nothing and `-v` shows what would happen.
+
+```bash
+stow -nv --no-folding bash btop fastfetch foot fuzzel gtk mako scripts sway waybar
+```
+
+**6. Create the symlinks**, if there were no conflicts.
+
+```bash
 stow --no-folding bash btop fastfetch foot fuzzel gtk mako scripts sway waybar
 ```
 
-Running Stow again links any new files.
-
-### Remove a package
-
-Deletes the symlinks without touching the files in the repository:
+**7. Start Sway.** Log out and log in on `tty1`. If your system boots into a graphical login, press `Ctrl` + `Alt` + `F3`, log in and run:
 
 ```bash
-stow -D <package>
+sway --unsupported-gpu
 ```
+
+</details>
+
+### How Stow works
+
+<details>
+<summary><b>Show the explanation</b></summary>
+
+<br>
+
+Each folder in this repository is a *package*. Inside it, the files follow the same structure as your home folder. Stow creates a symlink for each one:
+
+```
+~/.config/sway/config  →  ~/.dotfiles/sway/.config/sway/config
+```
+
+The program reads its usual path, but the real file lives in the repository. Editing one edits the other.
+
+Install a single package:
+
+```bash
+stow --no-folding foot
+```
+
+Remove a package. This deletes the symlinks and keeps the files in the repository:
+
+```bash
+stow -D foot
+```
+
+Add your own config, for example Neovim:
+
+```bash
+mkdir -p nvim/.config
+```
+
+```bash
+mv ~/.config/nvim nvim/.config/
+```
+
+```bash
+stow --no-folding nvim
+```
+
+Run these commands from `~/.dotfiles`. The `--no-folding` option links individual files instead of whole folders, so other programs do not write inside the repository.
+
+</details>
+
+### Repository structure
+
+<details>
+<summary><b>Show the structure</b></summary>
+
+<br>
+
+```
+~/.dotfiles/
+├── bash/          → ~/.bashrc, ~/.profile, ~/.inputrc
+├── btop/          → ~/.config/btop/
+├── fastfetch/     → ~/.config/fastfetch/
+├── foot/          → ~/.config/foot/
+├── fuzzel/        → ~/.config/fuzzel/
+├── gtk/           → ~/.config/gtk-3.0/, ~/.config/gtk-4.0/, ~/.gtkrc-2.0
+├── mako/          → ~/.config/mako/
+├── scripts/       → ~/.local/bin/wifi-menu, ~/.local/bin/bt-menu
+├── sway/          → ~/.config/sway/
+├── waybar/        → ~/.config/waybar/
+├── screenshots/     images for this README
+├── wallpaper/       read directly by Sway
+├── requirements.txt
+└── README.md
+```
+
+`screenshots/` and `wallpaper/` are not Stow packages, so they are not in the `stow` commands.
+
+</details>
+
+### Uninstall
+
+<details>
+<summary><b>Show the steps</b></summary>
+
+<br>
+
+Remove all the symlinks:
+
+```bash
+cd ~/.dotfiles && stow -D bash btop fastfetch foot fuzzel gtk mako scripts sway waybar
+```
+
+Then move your old files back from `~/dotfiles-backup`. The installed packages stay on your system.
+
+</details>
 
 ## Notes
 
-- On Ubuntu and Debian, `bat` is installed as `batcat`. Aliases in `.bashrc` map both `bat` and `cat` to it.
-- Personal aliases and paths go in `~/.bash_aliases`, which `.bashrc` loads and is not part of this repository.
-- Wi-Fi passwords, SSH keys and tokens are never stored in this repository.
+- `bat` is called `batcat` on Ubuntu. Aliases in `.bashrc` map both `bat` and `cat` to it.
+- Put your personal aliases in `~/.bash_aliases`. `.bashrc` loads it and it is not part of this repository.
+- Wi-Fi passwords, SSH keys and tokens are never stored here.
