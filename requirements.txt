@@ -26,6 +26,9 @@ brightnessctl
 libnotify-bin
 lxpolkit
 
+# Network
+network-manager
+
 # Audio
 pipewire
 pipewire-pulse

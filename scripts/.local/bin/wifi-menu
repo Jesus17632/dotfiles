@@ -1,0 +1,284 @@
+#!/usr/bin/env bash
+# wifi-menu: menú de Wi-Fi para Sway con nmcli (NetworkManager) y fuzzel.
+# Depende de: network-manager, fuzzel, libnotify-bin
+
+# ---------- Ajustes ----------
+ANCHO=18          # ancho del menú, en caracteres
+MAX_LINEAS=15     # máximo de renglones visibles
+POR_PAGINA=7      # redes que se ven a la vez
+ESPERA=30         # segundos máximos para conectar
+
+# ---------- Ayudantes ----------
+
+# Muestra una notificación; cada una reemplaza a la anterior.
+aviso() {
+    AVISO_ID=$(notify-send -a "Wi-Fi" -p ${AVISO_ID:+-r "$AVISO_ID"} "$1" "${2:-}")
+    return 0
+}
+
+# Recibe un título y opciones. Deja en ELEGIDO el número de la opción (desde 0).
+# Devuelve error si se cerró con Escape.
+elegir() {
+    local titulo=$1 lineas
+    shift
+    lineas=$(( $# < MAX_LINEAS ? $# : MAX_LINEAS ))
+    ELEGIDO=$(printf '%s\n' "$@" |
+        fuzzel --dmenu --index --width "$ANCHO" --lines "$lineas" --placeholder "$titulo")
+    [[ $ELEGIDO =~ ^[0-9]+$ ]] && (( ELEGIDO < $# ))
+}
+
+# Pide un texto. Con "oculto" como segundo dato, no muestra lo que escribes.
+pedir() {
+    local extra=()
+    [[ ${2:-} == oculto ]] && extra=(--password)
+    fuzzel --dmenu --lines 0 --width "$ANCHO" --placeholder "$1" "${extra[@]}" </dev/null
+}
+
+# Convierte la señal (0-100) en puntos.
+puntos() {
+    if   (( $1 >= 75 )); then echo "●●●●"
+    elif (( $1 >= 50 )); then echo "●●●○"
+    elif (( $1 >= 25 )); then echo "●●○○"
+    else                      echo "●○○○"
+    fi
+}
+
+# ---------- Leer datos de NetworkManager ----------
+
+# Llena GUARDADAS: nombre de la red -> identificador del perfil.
+leer_guardadas() {
+    declare -gA GUARDADAS=()
+    local uuid tipo ssid
+    while IFS=: read -r uuid tipo; do
+        [[ $tipo == 802-11-wireless ]] || continue
+        ssid=$(nmcli -e no -g 802-11-wireless.ssid connection show "$uuid")
+        [[ $ssid ]] && GUARDADAS[$ssid]=$uuid
+    done < <(nmcli -t -f UUID,TYPE connection show)
+}
+
+# Llena SENAL y SEGURIDAD por red, ORDEN (de más a menos señal) y ACTUAL.
+leer_redes() {
+    declare -gA SENAL=() SEGURIDAD=()
+    ORDEN=()
+    ACTUAL=""
+    local uso senal seg ssid
+    while IFS=: read -r uso senal seg ssid; do
+        [[ $ssid ]] || continue                    # red oculta: sin nombre
+        [[ $uso == "*" ]] && ACTUAL=$ssid
+        [[ ${SENAL[$ssid]:-} ]] && continue        # repetida: ya está la mejor
+        SENAL[$ssid]=$senal
+        SEGURIDAD[$ssid]=$seg
+        ORDEN+=("$ssid")
+    done < <(nmcli -t -e no -f IN-USE,SIGNAL,SECURITY,SSID device wifi list --rescan "$1" |
+             sort -t: -k2,2nr)
+}
+
+# ---------- Acciones ----------
+
+buscar() {
+    aviso "Buscando redes…"
+    leer_redes yes
+    aviso "Búsqueda terminada" "${#ORDEN[@]} redes encontradas"
+}
+
+# Red ya guardada. Si falla, permite escribir la contraseña de nuevo.
+conectar_guardada() {
+    local ssid=$1 uuid=${GUARDADAS[$1]} clave
+    aviso "Conectando…" "$ssid"
+    if nmcli -w "$ESPERA" connection up uuid "$uuid" >/dev/null 2>&1; then
+        aviso "Conectado" "$ssid"
+        return 0
+    fi
+    aviso "No se pudo conectar" "$ssid"
+    # Solo tiene sentido si la red está cerca y usa contraseña normal.
+    [[ ${SEGURIDAD[$ssid]:-} == *WPA* && ${SEGURIDAD[$ssid]} != *802.1X* ]] || return 1
+    elegir "No se pudo conectar" "Volver" "Escribir otra contraseña" || return 1
+    (( ELEGIDO == 1 )) || return 1
+    clave=$(pedir "Contraseña de $ssid" oculto)
+    [[ $clave ]] || return 1
+    nmcli connection modify uuid "$uuid" 802-11-wireless-security.psk "$clave" &&
+        nmcli -w "$ESPERA" connection up uuid "$uuid" >/dev/null 2>&1 &&
+        aviso "Conectado" "$ssid" && return 0
+    aviso "No se pudo conectar" "$ssid"
+    return 1
+}
+
+# Red nueva. $2 es la contraseña (vacía si es abierta); $3 = "oculta" si no se anuncia.
+conectar_nueva() {
+    local ssid=$1 clave=$2 extra=()
+    [[ $clave ]] && extra+=(password "$clave")
+    [[ ${3:-} == oculta ]] && extra+=(hidden yes)
+    aviso "Conectando…" "$ssid"
+    if nmcli -w "$ESPERA" device wifi connect "$ssid" "${extra[@]}" >/dev/null 2>&1; then
+        aviso "Conectado" "$ssid"
+        return 0
+    fi
+    # Si falló, borra el perfil a medias para no guardar una contraseña mala.
+    leer_guardadas
+    [[ ${GUARDADAS[$ssid]:-} ]] &&
+        nmcli connection delete uuid "${GUARDADAS[$ssid]}" >/dev/null 2>&1
+    aviso "No se pudo conectar" "$ssid: revisa la contraseña o la señal"
+    return 1
+}
+
+# Decide cómo conectar según el tipo de red.
+conectar() {
+    local ssid=$1 seg=${SEGURIDAD[$1]:-} clave
+    if [[ ${GUARDADAS[$ssid]:-} ]]; then
+        conectar_guardada "$ssid"
+    elif [[ $seg == *802.1X* ]]; then
+        # Redes con usuario y contraseña, como las de escuelas y empresas.
+        if command -v nm-connection-editor >/dev/null; then
+            nm-connection-editor --create --type=802-11-wireless
+        else
+            aviso "Esta red pide usuario y contraseña" "Instala nm-connection-editor para configurarla"
+            return 1
+        fi
+    elif [[ -z $seg || $seg == "--" || $seg == OWE ]]; then
+        conectar_nueva "$ssid" ""
+    else
+        clave=$(pedir "Contraseña de $ssid" oculto)
+        [[ $clave ]] || return 1                   # se canceló
+        if [[ $seg == *WPA* ]] && (( ${#clave} < 8 )); then
+            aviso "Contraseña muy corta" "Debe tener al menos 8 caracteres"
+            return 1
+        fi
+        conectar_nueva "$ssid" "$clave"
+    fi
+}
+
+conectar_oculta() {
+    local ssid clave
+    ssid=$(pedir "Nombre exacto de la red")
+    [[ $ssid ]] || return 1
+    if [[ ${GUARDADAS[$ssid]:-} ]]; then           # ya la tienes: usa ese perfil
+        conectar_guardada "$ssid"
+        return
+    fi
+    clave=$(pedir "Contraseña (vacía si no tiene)" oculto) || return 1
+    conectar_nueva "$ssid" "$clave" oculta
+}
+
+olvidar() {
+    local ssid=$1
+    elegir "¿Olvidar $ssid?" "No, volver" "Sí, olvidar" || return 1
+    (( ELEGIDO == 1 )) || return 1
+    if nmcli connection delete uuid "${GUARDADAS[$ssid]}" >/dev/null 2>&1; then
+        aviso "Red olvidada" "$ssid"
+    else
+        aviso "No se pudo olvidar" "$ssid"
+    fi
+}
+
+# ---------- Submenús ----------
+
+menu_actual() {
+    local ssid=$1 ip
+    elegir "$ssid" "Desconectar" "Ver detalles" "Olvidar esta red" "← Volver" || exit 0
+    case $ELEGIDO in
+        0) nmcli device disconnect "$TARJETA" >/dev/null 2>&1 &&
+               aviso "Desconectado" "$ssid" ;;
+        1) ip=$(nmcli -e no -g IP4.ADDRESS device show "$TARJETA" | head -n1)
+           aviso "$ssid" "IP: ${ip%/*}
+Señal: ${SENAL[$ssid]} %
+Seguridad: ${SEGURIDAD[$ssid]:-ninguna}" ;;
+        2) [[ ${GUARDADAS[$ssid]:-} ]] && olvidar "$ssid" ;;
+    esac
+}
+
+menu_guardadas() {
+    local nombres=() ssid
+    mapfile -t nombres < <(printf '%s\n' "${!GUARDADAS[@]}" | sort -f)
+    if (( ${#GUARDADAS[@]} == 0 )); then
+        aviso "No hay redes guardadas"
+        return
+    fi
+    elegir "Elige cuál olvidar" "${nombres[@]}" "← Volver" || exit 0
+    (( ELEGIDO < ${#nombres[@]} )) || return
+    ssid=${nombres[ELEGIDO]}
+    olvidar "$ssid"
+}
+
+# ---------- Menú principal ----------
+
+# Agrega un renglón y, en la misma posición, lo que hace.
+agregar() { TEXTOS+=("$1"); HACE+=("$2"); DATO+=("${3:-}"); }
+
+menu_principal() {
+    local ssid nota paginas
+    TEXTOS=() HACE=() DATO=()
+
+    if [[ $(nmcli radio wifi) != enabled ]]; then
+        agregar "Encender Wi-Fi" encender
+        agregar "Salir" salir
+        elegir "Wi-Fi apagado" "${TEXTOS[@]}"
+        return
+    fi
+
+    # 1) La red en uso
+    [[ $ACTUAL ]] &&
+        agregar "$(puntos "${SENAL[$ACTUAL]}")  $ACTUAL  ✓" actual "$ACTUAL"
+
+    # 2) Las guardadas que están cerca
+    for ssid in "${ORDEN[@]}"; do
+        [[ $ssid != "$ACTUAL" && ${GUARDADAS[$ssid]:-} ]] &&
+            agregar "$(puntos "${SENAL[$ssid]}")  $ssid  (guardada)" conectar "$ssid"
+    done
+
+    # 3) Las demás
+    for ssid in "${ORDEN[@]}"; do
+        [[ $ssid == "$ACTUAL" || ${GUARDADAS[$ssid]:-} ]] && continue
+        nota=""
+        [[ -z ${SEGURIDAD[$ssid]} || ${SEGURIDAD[$ssid]} == "--" ]] && nota="  (abierta)"
+        agregar "$(puntos "${SENAL[$ssid]}")  $ssid$nota" conectar "$ssid"
+    done
+
+    # 4) Deja solo las redes de esta página; las opciones van siempre abajo
+    paginas=$(( (${#TEXTOS[@]} + POR_PAGINA - 1) / POR_PAGINA ))
+    (( PAGINA < paginas )) || PAGINA=0
+    TEXTOS=("${TEXTOS[@]:PAGINA*POR_PAGINA:POR_PAGINA}")
+    HACE=("${HACE[@]:PAGINA*POR_PAGINA:POR_PAGINA}")
+    DATO=("${DATO[@]:PAGINA*POR_PAGINA:POR_PAGINA}")
+    (( PAGINA + 1 < paginas )) && agregar "▼  Más redes  $((PAGINA + 1))/$paginas" mas
+    (( PAGINA > 0 )) && agregar "▲  Regresar" regresar
+
+    # 5) Opciones
+    agregar " " nada                               # renglón vacío para separar
+    agregar "─── Opciones ───" nada
+    agregar "Buscar redes" buscar
+    agregar "Red oculta" oculta
+    agregar "Olvidar una red" guardadas
+    agregar "Apagar Wi-Fi" apagar
+
+    elegir "Wi-Fi: ${ACTUAL:-sin conexión}" "${TEXTOS[@]}"
+}
+
+# ---------- Inicio ----------
+
+TARJETA=$(nmcli -t -f DEVICE,TYPE device | awk -F: '$2 == "wifi" { print $1; exit }')
+if [[ -z $TARJETA ]]; then
+    aviso "No se encontró tarjeta Wi-Fi" "Revisa que NetworkManager esté activo"
+    exit 1
+fi
+
+PAGINA=0
+leer_redes no                                      # rápido: usa la última búsqueda
+(( ${#ORDEN[@]} > 1 )) || leer_redes auto          # casi vacía: busca de verdad
+
+while true; do
+    leer_guardadas
+    menu_principal || exit 0                       # Escape cierra el menú
+    case ${HACE[ELEGIDO]} in
+        actual)    menu_actual "${DATO[ELEGIDO]}"; leer_redes no ;;
+        conectar)  conectar "${DATO[ELEGIDO]}" && exit 0 ;;
+        oculta)    conectar_oculta && exit 0 ;;
+        mas)       PAGINA=$((PAGINA + 1)) ;;
+        regresar)  PAGINA=$((PAGINA - 1)) ;;
+        buscar)    PAGINA=0; buscar ;;
+        guardadas) menu_guardadas ;;
+        apagar)    nmcli radio wifi off && aviso "Wi-Fi apagado"; exit 0 ;;
+        encender)  nmcli radio wifi on && aviso "Wi-Fi encendido"
+                   sleep 3; buscar ;;
+        salir)     exit 0 ;;
+    esac
+done
