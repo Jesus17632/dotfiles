@@ -1,22 +1,26 @@
 # dotfiles
 
-Personal configuration files for my Sway setup on Linux, managed with [GNU Stow](https://www.gnu.org/software/stow/).
+Personal configuration files for my Sway setup on Ubuntu, managed with [GNU Stow](https://www.gnu.org/software/stow/).
 
-![desktop](screenshots/desktop.png)
+<!-- Add screenshots/desktop.png and uncomment the next line -->
+<!-- ![desktop](screenshots/desktop.png) -->
 
 ## Setup
 
 | | |
 |---|---|
-| **OS** | Ubuntu |
+| **OS** | Ubuntu 26.04 |
 | **WM** | Sway (Wayland) |
 | **Bar** | Waybar |
 | **Terminal** | foot |
 | **Launcher** | fuzzel |
 | **Notifications** | mako |
+| **File manager** | Nautilus |
 | **Shell** | bash |
-| **Editor** | Neovim |
-| **Font** | JetBrains Mono |
+| **Fonts** | Inter, JetBrains Mono |
+| **Hardware** | Alienware m16 R1 (Intel + NVIDIA) |
+
+Menus and comments are in Spanish.
 
 ## Structure
 
@@ -24,20 +28,17 @@ Each folder is a Stow package. Inside it, files are laid out exactly as they wou
 
 ```
 ~/.dotfiles/
-├── sway/        → ~/.config/sway/
-├── waybar/      → ~/.config/waybar/
+├── bash/        → ~/.bashrc, ~/.profile, ~/.inputrc
+├── btop/        → ~/.config/btop/
+├── fastfetch/   → ~/.config/fastfetch/
 ├── foot/        → ~/.config/foot/
 ├── fuzzel/      → ~/.config/fuzzel/
-├── mako/        → ~/.config/mako/
-├── swaylock/    → ~/.config/swaylock/
-├── kanshi/      → ~/.config/kanshi/
-├── nvim/        → ~/.config/nvim/
-├── btop/        → ~/.config/btop/
-├── bat/         → ~/.config/bat/
-├── mpv/         → ~/.config/mpv/
-├── imv/         → ~/.config/imv/
 ├── gtk/         → ~/.config/gtk-3.0/, ~/.config/gtk-4.0/, ~/.gtkrc-2.0
-├── bash/        → ~/.bashrc, ~/.profile, ~/.inputrc
+├── mako/        → ~/.config/mako/
+├── scripts/     → ~/.local/bin/wifi-menu, ~/.local/bin/bt-menu
+├── sway/        → ~/.config/sway/
+├── waybar/      → ~/.config/waybar/
+├── wallpaper/   (not a Stow package, Sway reads it from here)
 ├── requirements.txt
 └── README.md
 ```
@@ -46,8 +47,6 @@ Each folder is a Stow package. Inside it, files are laid out exactly as they wou
 
 ### Step 1: Install Git
 
-Git is needed to clone the repository. On a fresh system it may not be installed yet.
-
 ```bash
 sudo apt update
 sudo apt install -y git
@@ -55,7 +54,7 @@ sudo apt install -y git
 
 ### Step 2: Clone the repository
 
-The repository is cloned into `~/.dotfiles`. Stow uses the parent folder (`~`) as the target, so the location matters.
+Clone it into `~/.dotfiles`. The location matters: Stow uses the parent folder (`~`) as the target, and Sway loads the wallpaper from `~/.dotfiles/wallpaper/`.
 
 ```bash
 git clone https://github.com/Jesus17632/dotfiles.git ~/.dotfiles
@@ -64,82 +63,94 @@ cd ~/.dotfiles
 
 ### Step 3: Install dependencies
 
-`requirements.txt` lists every package these configs need. Comment lines (`#`) are filtered out before passing the list to apt.
+`requirements.txt` lists the packages these configs need. Comment lines (`#`) are filtered out before passing the list to apt.
 
 ```bash
 sudo apt install -y $(grep -v '^#' requirements.txt)
 ```
 
-> If a package is not available on your distribution or version (for example `cliphist` on older releases), remove it from the list and run the command again.
+> If a package is not available on your version (for example `cliphist` on older releases), remove it from the list and run the command again.
+
+The GTK theme (Orchis-Yellow-Dark), icons (kora-yellow) and cursor (Future-cursors) are not in the Ubuntu repositories and must be installed separately. Without them, the system defaults are used.
 
 ### Step 4: Back up existing configs
 
-Stow will not overwrite existing files. If a config already exists (Ubuntu ships a default `~/.bashrc`, for example), Stow reports a conflict and stops. Move those files to a backup folder first:
+Stow does not overwrite existing files. If a config already exists (Ubuntu ships a default `~/.bashrc`, for example), it reports a conflict and stops. Move those files to a backup folder first:
 
 ```bash
 mkdir -p ~/dotfiles-backup
-mv ~/.bashrc ~/.profile ~/.inputrc ~/dotfiles-backup/ 2>/dev/null
-mv ~/.config/sway ~/.config/waybar ~/.config/foot ~/dotfiles-backup/ 2>/dev/null
+mv ~/.bashrc ~/.profile ~/.inputrc ~/.gtkrc-2.0 ~/dotfiles-backup/ 2>/dev/null
+for d in btop fastfetch foot fuzzel gtk-3.0 gtk-4.0 mako sway waybar; do
+  mv ~/.config/$d ~/dotfiles-backup/ 2>/dev/null
+done
 ```
-
-Adjust the list to the packages you plan to install. Missing files are ignored silently.
 
 ### Step 5: Preview the symlinks
 
-Run Stow in simulation mode first. `-n` performs no changes and `-v` shows what would happen.
+`-n` performs no changes and `-v` shows what would happen.
 
 ```bash
-stow -nv */
+stow -nv --no-folding bash btop fastfetch foot fuzzel gtk mako scripts sway waybar
 ```
-
-If there are no conflicts, continue to the next step.
 
 ### Step 6: Create the symlinks
 
-Install every package:
+If there are no conflicts:
 
 ```bash
-stow */
+stow --no-folding bash btop fastfetch foot fuzzel gtk mako scripts sway waybar
 ```
 
-Or only the ones you need. For example, on a server without a desktop:
+`--no-folding` links individual files instead of whole folders, so other programs do not write inside the repository.
 
-```bash
-stow bash nvim btop
-```
+### Step 7: Adjust it to your hardware
 
-### Step 7: Start Sway
+- **Display:** `sway/.config/sway/config` sets a scale of 1.5 for `eDP-1`. List your outputs with `swaymsg -t get_outputs`.
+- **Keyboard:** the layout is `us` with the `altgr-intl` variant.
+- **GPU:** `~/.profile` starts Sway with `--unsupported-gpu`, which is needed with the proprietary NVIDIA driver. The GPU module in Waybar also expects NVIDIA.
 
-Log out and select **Sway** from your display manager, or start it from a TTY:
+### Step 8: Start Sway
 
-```bash
-sway
-```
+Log out and log in on the first TTY (`tty1`). `~/.profile` starts Sway automatically.
 
-## Quick install
+## Keybindings
 
-All steps in one block, for a fresh machine:
+`Super` is the Windows key.
 
-```bash
-sudo apt update && sudo apt install -y git
-git clone https://github.com/Jesus17632/dotfiles.git ~/.dotfiles
-cd ~/.dotfiles
-sudo apt install -y $(grep -v '^#' requirements.txt)
-mkdir -p ~/dotfiles-backup
-mv ~/.bashrc ~/.profile ~/.inputrc ~/dotfiles-backup/ 2>/dev/null
-stow */
-```
+| Keys | Action |
+|---|---|
+| `Super + Enter` | Terminal |
+| `Super + D` | App launcher |
+| `Super + Shift + F` | File manager |
+| `Super + I` | Wi-Fi menu |
+| `Super + B` | Bluetooth menu |
+| `Super + Shift + V` | Audio output menu |
+| `Super + C` | Clipboard history |
+| `Super + Shift + S` | Screenshot of an area, to clipboard |
+| `Print` | Full screenshot, to clipboard |
+| `Super + Shift + Q` | Close window |
+| `Super + F` | Fullscreen |
+| `Super + Shift + Space` | Toggle floating |
+| `Super + arrows` or `H J K L` | Move focus |
+| `Super + Shift + arrows` or `H J K L` | Move window |
+| `Super + 1…0` | Go to workspace |
+| `Super + Shift + 1…0` | Move window to workspace |
+| `Super + R` | Resize mode (`Esc` to exit) |
+| `Super + T` | Toggle touchpad |
+| `Super + Escape` | Lock screen |
+| `Super + Shift + C` | Reload Sway |
+| `Super + Shift + E` | Exit Sway |
 
 ## Usage
 
 ### Update the configs on this machine
 
-Because every config is a symlink, editing `~/.config/sway/config` edits the file inside the repository. Commit and push as usual:
+Every config is a symlink, so editing `~/.config/sway/config` edits the file inside the repository. Commit and push as usual:
 
 ```bash
 cd ~/.dotfiles
 git status
-git add .
+git add -A
 git commit -m "Describe the change"
 git push
 ```
@@ -149,18 +160,10 @@ git push
 ```bash
 cd ~/.dotfiles
 git pull
+stow --no-folding bash btop fastfetch foot fuzzel gtk mako scripts sway waybar
 ```
 
-The symlinks already point to the updated files, so no extra step is needed.
-
-### Add a new config
-
-```bash
-cd ~/.dotfiles
-mkdir -p <program>/.config
-mv ~/.config/<program> <program>/.config/
-stow <program>
-```
+Running Stow again links any new files.
 
 ### Remove a package
 
@@ -172,5 +175,6 @@ stow -D <package>
 
 ## Notes
 
-- On Ubuntu and Debian, `bat` is installed as `batcat`. An alias in `.bashrc` maps it back to `bat`.
-- Credentials, SSH keys and tokens are never stored in this repository.
+- On Ubuntu and Debian, `bat` is installed as `batcat`. Aliases in `.bashrc` map both `bat` and `cat` to it.
+- Personal aliases and paths go in `~/.bash_aliases`, which `.bashrc` loads and is not part of this repository.
+- Wi-Fi passwords, SSH keys and tokens are never stored in this repository.

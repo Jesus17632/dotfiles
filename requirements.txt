@@ -16,6 +16,7 @@ foot
 fuzzel
 mako-notifier
 xwayland
+x11-xserver-utils
 
 # Wayland utilities
 grim
@@ -26,14 +27,19 @@ brightnessctl
 libnotify-bin
 lxpolkit
 
-# Network
+# Network and Bluetooth
 network-manager
+bluez
+libspa-0.2-bluetooth
+rfkill
 
 # Audio
 pipewire
 pipewire-pulse
 wireplumber
 pavucontrol
+playerctl
+pulseaudio-utils
 
 # Portals and app integration
 xdg-desktop-portal-wlr
@@ -41,6 +47,7 @@ xdg-desktop-portal-gtk
 qt6-wayland
 
 # Fonts
+fonts-inter
 fonts-jetbrains-mono
 fonts-noto-core
 fonts-noto-color-emoji
@@ -49,6 +56,7 @@ fonts-noto-color-emoji
 neovim
 btop
 bat
+fzf
 fastfetch
 nvtop
 

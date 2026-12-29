@@ -50,7 +50,7 @@ floating_modifier $mod normal
 bindsym $mod+Shift+f exec $files
 # bindsym $mod+y exec foot --app-id yazi-float -e yazi
 bindsym $mod+i exec ~/.local/bin/wifi-menu
-bindsym $mod+b exec rofi-bluetooth
+bindsym $mod+b exec ~/.local/bin/bt-menu
 bindsym $mod+Shift+v exec ~/.config/sway/audio.sh
 bindsym $mod+c exec cliphist list | fuzzel --dmenu | cliphist decode | wl-copy
 

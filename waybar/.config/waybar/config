@@ -69,7 +69,7 @@
         "format-connected": "<span color='#C4222C' weight='bold'>BT</span> {device_alias}",
         "tooltip-format-connected": "{device_enumerate}",
         "tooltip-format-enumerate-connected": "{device_alias}",
-        "on-click": "rofi-bluetooth"
+        "on-click": "~/.local/bin/bt-menu"
     },
     "battery": {
         "interval": 30,

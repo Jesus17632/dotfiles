@@ -1,0 +1,261 @@
+#!/usr/bin/env bash
+# bt-menu: menú de Bluetooth para Sway con bluetoothctl (BlueZ) y fuzzel.
+# Depende de: bluez, fuzzel, libnotify-bin, rfkill
+
+# ---------- Ajustes ----------
+ANCHO=18          # ancho del menú, en caracteres
+MAX_LINEAS=15     # máximo de renglones visibles
+POR_PAGINA=7      # dispositivos que se ven a la vez
+BUSQUEDA=10       # segundos que dura la búsqueda
+ESPERA=30         # segundos máximos para emparejar o conectar
+
+# ---------- Ayudantes ----------
+
+# Muestra una notificación; cada una reemplaza a la anterior.
+aviso() {
+    AVISO_ID=$(notify-send -a "Bluetooth" -p ${AVISO_ID:+-r "$AVISO_ID"} "$1" "${2:-}")
+    return 0
+}
+
+# Recibe un título y opciones. Deja en ELEGIDO el número de la opción (desde 0).
+# Devuelve error si se cerró con Escape.
+elegir() {
+    local titulo=$1 lineas
+    shift
+    lineas=$(( $# < MAX_LINEAS ? $# : MAX_LINEAS ))
+    ELEGIDO=$(printf '%s\n' "$@" |
+        fuzzel --dmenu --index --width "$ANCHO" --lines "$lineas" --placeholder "$titulo")
+    [[ $ELEGIDO =~ ^[0-9]+$ ]] && (( ELEGIDO < $# ))
+}
+
+# Agrega un renglón y, en la misma posición, lo que hace.
+agregar() { TEXTOS+=("$1"); HACE+=("$2"); DATO+=("${3:-}"); }
+
+# Deja solo los dispositivos de la página actual y agrega los botones.
+paginar() {
+    local paginas=$(( (${#TEXTOS[@]} + POR_PAGINA - 1) / POR_PAGINA ))
+    (( PAGINA < paginas )) || PAGINA=0
+    TEXTOS=("${TEXTOS[@]:PAGINA*POR_PAGINA:POR_PAGINA}")
+    HACE=("${HACE[@]:PAGINA*POR_PAGINA:POR_PAGINA}")
+    DATO=("${DATO[@]:PAGINA*POR_PAGINA:POR_PAGINA}")
+    (( PAGINA + 1 < paginas )) && agregar "▼  Más  $((PAGINA + 1))/$paginas" mas
+    (( PAGINA > 0 )) && agregar "▲  Regresar" regresar
+}
+
+# ---------- Leer datos de BlueZ ----------
+
+encendido() { bluetoothctl show | grep -q "Powered: yes"; }
+
+# tiene MAC "Connected": ¿el dispositivo tiene ese dato en "yes"?
+tiene() { bluetoothctl info "$1" | grep -q "$2: yes"; }
+
+# Porcentaje de batería, o nada si el dispositivo no lo reporta.
+bateria() { bluetoothctl info "$1" | sed -n 's/.*Battery Percentage:.*(\([0-9]*\)).*/\1/p'; }
+
+# Llena NOMBRE (MAC -> nombre), GUARDADOS, CONECTADO y NUEVOS.
+# Cada renglón de bluetoothctl es: Device AA:BB:CC:DD:EE:FF Nombre
+leer_dispositivos() {
+    declare -gA NOMBRE=() CONECTADO=()
+    GUARDADOS=() NUEVOS=()
+    local renglon mac nombre
+    local -a lista
+    local -A es_guardado=()
+
+    mapfile -t lista < <(bluetoothctl devices Connected | grep '^Device ')
+    for renglon in "${lista[@]}"; do
+        read -r _ mac _ <<< "$renglon"
+        CONECTADO[$mac]=1
+    done
+
+    mapfile -t lista < <(bluetoothctl devices Paired | grep '^Device ' | sort -f -k3)
+    for renglon in "${lista[@]}"; do
+        read -r _ mac nombre <<< "$renglon"
+        NOMBRE[$mac]=$nombre
+        es_guardado[$mac]=1
+        # Los conectados van primero.
+        if [[ ${CONECTADO[$mac]:-} ]]; then
+            GUARDADOS=("$mac" "${GUARDADOS[@]}")
+        else
+            GUARDADOS+=("$mac")
+        fi
+    done
+
+    mapfile -t lista < <(bluetoothctl devices | grep '^Device ' | sort -f -k3)
+    for renglon in "${lista[@]}"; do
+        read -r _ mac nombre <<< "$renglon"
+        [[ ${es_guardado[$mac]:-} ]] && continue
+        # Sin nombre real, BlueZ repite la dirección con guiones: se omite.
+        [[ -z $nombre || $nombre == "${mac//:/-}" ]] && continue
+        NOMBRE[$mac]=$nombre
+        NUEVOS+=("$mac")
+    done
+}
+
+# ---------- Acciones ----------
+
+encender() {
+    rfkill unblock bluetooth
+    bluetoothctl power on >/dev/null
+    sleep 1
+    if encendido; then
+        aviso "Bluetooth encendido"
+    else
+        aviso "No se pudo encender el Bluetooth"
+        return 1
+    fi
+}
+
+conectar() {
+    local mac=$1
+    aviso "Conectando…" "${NOMBRE[$mac]}"
+    timeout "$ESPERA" bluetoothctl connect "$mac" >/dev/null 2>&1
+    if tiene "$mac" Connected; then
+        aviso "Conectado" "${NOMBRE[$mac]}"
+        return 0
+    fi
+    aviso "No se pudo conectar" "${NOMBRE[$mac]}: revisa que esté encendido y cerca"
+    return 1
+}
+
+# Dispositivo nuevo: empareja, confía (para que se reconecte solo) y conecta.
+emparejar() {
+    local mac=$1
+    aviso "Emparejando…" "${NOMBRE[$mac]}"
+    timeout "$ESPERA" bluetoothctl --agent NoInputNoOutput pair "$mac" >/dev/null 2>&1
+    if ! tiene "$mac" Paired; then
+        aviso "No se pudo emparejar" "${NOMBRE[$mac]}: ponlo en modo de emparejamiento"
+        return 1
+    fi
+    bluetoothctl trust "$mac" >/dev/null 2>&1
+    conectar "$mac"
+}
+
+olvidar() {
+    local mac=$1
+    elegir "¿Olvidar ${NOMBRE[$mac]}?" "No, volver" "Sí, olvidar" || return 1
+    (( ELEGIDO == 1 )) || return 1
+    bluetoothctl remove "$mac" >/dev/null 2>&1
+    if tiene "$mac" Paired; then
+        aviso "No se pudo olvidar" "${NOMBRE[$mac]}"
+    else
+        aviso "Dispositivo olvidado" "${NOMBRE[$mac]}"
+    fi
+}
+
+buscar() {
+    aviso "Buscando dispositivos…" "Espera $BUSQUEDA segundos"
+    bluetoothctl --timeout "$BUSQUEDA" scan on >/dev/null 2>&1
+    leer_dispositivos
+    aviso "Búsqueda terminada" "${#NUEVOS[@]} dispositivos nuevos"
+}
+
+# ---------- Submenús ----------
+
+menu_conectado() {
+    local mac=$1 carga
+    elegir "${NOMBRE[$mac]}" "Desconectar" "Ver detalles" "Olvidar" "← Volver" || exit 0
+    case $ELEGIDO in
+        0) timeout "$ESPERA" bluetoothctl disconnect "$mac" >/dev/null 2>&1
+           if tiene "$mac" Connected; then
+               aviso "No se pudo desconectar" "${NOMBRE[$mac]}"
+           else
+               aviso "Desconectado" "${NOMBRE[$mac]}"
+           fi ;;
+        1) carga=$(bateria "$mac")
+           [[ $carga ]] && carga+=" %"
+           aviso "${NOMBRE[$mac]}" "Batería: ${carga:-no la reporta}
+Dirección: $mac" ;;
+        2) olvidar "$mac" ;;
+    esac
+}
+
+menu_olvidar() {
+    local nombres=() mac
+    if (( ${#GUARDADOS[@]} == 0 )); then
+        aviso "No hay dispositivos guardados"
+        return
+    fi
+    for mac in "${GUARDADOS[@]}"; do nombres+=("${NOMBRE[$mac]}"); done
+    elegir "Elige cuál olvidar" "${nombres[@]}" "← Volver" || exit 0
+    (( ELEGIDO < ${#GUARDADOS[@]} )) && olvidar "${GUARDADOS[ELEGIDO]}"
+}
+
+# Busca y muestra solo los dispositivos nuevos.
+menu_nuevos() {
+    local mac
+    PAGINA=0
+    buscar
+    while true; do
+        TEXTOS=() HACE=() DATO=()
+        for mac in "${NUEVOS[@]}"; do agregar "○  ${NOMBRE[$mac]}" emparejar "$mac"; done
+        paginar
+        agregar " " nada
+        agregar "Buscar otra vez" buscar
+        agregar "← Volver" volver
+        elegir "Nuevos: ${#NUEVOS[@]}" "${TEXTOS[@]}" || exit 0
+        case ${HACE[ELEGIDO]} in
+            emparejar) emparejar "${DATO[ELEGIDO]}" && exit 0
+                       leer_dispositivos ;;
+            mas)       PAGINA=$((PAGINA + 1)) ;;
+            regresar)  PAGINA=$((PAGINA - 1)) ;;
+            buscar)    PAGINA=0; buscar ;;
+            volver)    PAGINA=0; return ;;
+        esac
+    done
+}
+
+# ---------- Menú principal ----------
+
+menu_principal() {
+    local mac carga
+    TEXTOS=() HACE=() DATO=()
+
+    if ! encendido; then
+        agregar "Encender Bluetooth" encender
+        agregar "Salir" salir
+        elegir "Bluetooth apagado" "${TEXTOS[@]}"
+        return
+    fi
+
+    leer_dispositivos
+    for mac in "${GUARDADOS[@]}"; do
+        if [[ ${CONECTADO[$mac]:-} ]]; then
+            carga=$(bateria "$mac")
+            agregar "●  ${NOMBRE[$mac]}  ✓${carga:+  $carga%}" conectado "$mac"
+        else
+            agregar "○  ${NOMBRE[$mac]}" conectar "$mac"
+        fi
+    done
+    paginar
+
+    agregar " " nada                               # renglón vacío para separar
+    agregar "─── Opciones ───" nada
+    agregar "Buscar nuevos" buscar
+    agregar "Olvidar uno" olvidar
+    agregar "Apagar Bluetooth" apagar
+
+    elegir "Bluetooth" "${TEXTOS[@]}"
+}
+
+# ---------- Inicio ----------
+
+if ! bluetoothctl show | grep -q '^Controller'; then
+    aviso "No se encontró Bluetooth" "Revisa que el servicio bluetooth esté activo"
+    exit 1
+fi
+
+PAGINA=0
+while true; do
+    menu_principal || exit 0                       # Escape cierra el menú
+    case ${HACE[ELEGIDO]} in
+        conectado) menu_conectado "${DATO[ELEGIDO]}" ;;
+        conectar)  conectar "${DATO[ELEGIDO]}" && exit 0 ;;
+        mas)       PAGINA=$((PAGINA + 1)) ;;
+        regresar)  PAGINA=$((PAGINA - 1)) ;;
+        buscar)    menu_nuevos ;;
+        olvidar)   menu_olvidar ;;
+        encender)  encender || exit 1 ;;
+        apagar)    bluetoothctl power off >/dev/null && aviso "Bluetooth apagado"; exit 0 ;;
+        salir)     exit 0 ;;
+    esac
+done
