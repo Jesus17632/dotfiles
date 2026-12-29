@@ -15,7 +15,6 @@ waybar
 foot
 fuzzel
 mako-notifier
-kanshi
 xwayland
 
 # Wayland utilities
@@ -25,7 +24,6 @@ wl-clipboard
 cliphist
 brightnessctl
 libnotify-bin
-udiskie
 lxpolkit
 
 # Audio
@@ -48,6 +46,11 @@ fonts-noto-color-emoji
 neovim
 btop
 bat
+fastfetch
+nvtop
+
+# File manager
+nautilus
 
 # Media
 mpv

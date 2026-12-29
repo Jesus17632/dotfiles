@@ -14,7 +14,7 @@ set $files nautilus
 set $lock swaylock -f -c 000000
 
 ### ========== Pantalla, fondo y cursor ==========
-output * bg /home/jesus/Pictures/wallpaper.jpg fill
+output * bg ~/.dotfiles/wallpaper/wallpaper.jpg fill
 #output * scale 1.5
 output eDP-1 scale 1.5
 seat seat0 xcursor_theme Future-cursors 24
@@ -48,7 +48,7 @@ floating_modifier $mod normal
 
 ### ========== Aplicaciones y menús ==========
 bindsym $mod+Shift+f exec $files
-bindsym $mod+y exec foot --app-id yazi-float -e yazi
+# bindsym $mod+y exec foot --app-id yazi-float -e yazi
 bindsym $mod+i exec ~/.local/bin/networkmanager_dmenu
 bindsym $mod+b exec rofi-bluetooth
 bindsym $mod+Shift+v exec ~/.config/sway/audio.sh
@@ -160,12 +160,15 @@ client.urgent           #D36168  #081017  #FFFFFF  #D36168   #D36168
 ### ========== Reglas de ventanas ==========
 for_window [class="Steam"] floating enable
 for_window [title="Steam"] floating enable
-for_window [app_id="yazi-float"] floating enable, resize set 1000 650, move position center
+# for_window [app_id="yazi-float"] floating enable, resize set 1000 650, move position center
 for_window [app_id="pavucontrol"] floating enable, resize set 900 600, move position center
-for_window [app_id="thunar"] opacity 0.92
 for_window [app_id="org.gnome.Nautilus"] opacity 0.92
 for_window [window_role="pop-up"] floating enable
 for_window [window_role="dialog"] floating enable
+
+for_window [window_role="pop-up"] floating enable
+for_window [window_role="dialog"] floating enable
+for_window [class="steam_app_3764200"] fullscreen enable
 
 ### ========== Barra ==========
 bar {
@@ -180,13 +183,15 @@ include /etc/sway/config.d/*
 exec xrdb -merge ~/.Xresources
 exec mako
 exec lxpolkit
-exec udiskie
-exec kanshi
+# exec udiskie
+# exec kanshi
 exec wl-paste --watch cliphist store
 exec swayidle -w \
     timeout 300 '$lock' \
     timeout 600 'swaymsg "output * power off"' resume 'swaymsg "output * power on"' \
     before-sleep '$lock'
+for_window [app_id=".*"] inhibit_idle fullscreen
+for_window [class=".*"] inhibit_idle fullscreen
 # exec keepassxc --minimized
 
 # Transparencia para VSCodium

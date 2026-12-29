@@ -151,3 +151,12 @@ cloud-off() {
 export PATH="$HOME/Desktop/dev/flutter/bin:$PATH"
 export ANDROID_HOME="$HOME/Desktop/dev/android-sdk"
 export PATH="$ANDROID_HOME/cmdline-tools/latest/bin:$ANDROID_HOME/platform-tools:$PATH"
+
+# Encender y apagar Tailscale
+tailscale() {
+  case "$1" in
+    on)  sudo systemctl start tailscaled && echo "Tailscale encendido" ;;
+    off) sudo systemctl stop tailscaled && echo "Tailscale apagado" ;;
+    *)   command tailscale "$@" ;;
+  esac
+}
