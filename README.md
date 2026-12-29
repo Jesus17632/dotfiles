@@ -60,7 +60,7 @@ The packages below come from the Ubuntu repositories and are listed in [`require
 | **Network and Bluetooth** | `network-manager` `bluez` `libspa-0.2-bluetooth` `rfkill` | Wi-Fi, Bluetooth and Bluetooth audio |
 | **Audio** | `pipewire` `pipewire-pulse` `wireplumber` `pavucontrol` `playerctl` `pulseaudio-utils` | Sound, volume control and media keys |
 | **Screenshots and clipboard** | `grim` `slurp` `wl-clipboard` `cliphist` | Capture the screen, copy, and clipboard history |
-| **System integration** | `brightnessctl` `lxpolkit` `xdg-desktop-portal-wlr` `xdg-desktop-portal-gtk` `qt6-wayland` | Brightness keys, password prompts, screen sharing, Qt apps |
+| **System integration** | `brightnessctl` `brightness-udev` `lxpolkit` `xdg-desktop-portal-wlr` `xdg-desktop-portal-gtk` `qt6-wayland` | Brightness keys, password prompts, screen sharing, Qt apps |
 | **Fonts** | `fonts-inter` `fonts-jetbrains-mono` `fonts-noto-core` `fonts-noto-color-emoji` | Interface, notifications and emoji |
 | **Dotfiles** | `git` `stow` | Download the repository and create the symlinks |
 
@@ -84,6 +84,9 @@ git clone https://github.com/Jesus17632/dotfiles.git ~/.dotfiles
 cd ~/.dotfiles
 sudo apt install -y $(grep -v '^#' requirements.txt)
 
+# Allow your user to change the screen brightness
+sudo usermod -aG video $USER
+
 # Back up your current configs
 mkdir -p ~/dotfiles-backup
 mv ~/.bashrc ~/.profile ~/.inputrc ~/.gtkrc-2.0 ~/dotfiles-backup/ 2>/dev/null
@@ -99,7 +102,13 @@ cp -a assets/. ~/.local/share/
 stow --no-folding bash btop fastfetch foot fuzzel gtk mako scripts sway waybar
 ```
 
-Then log out and log in on the first text console (`tty1`). Sway starts automatically.
+Then restart, so the brightness permission takes effect:
+
+```bash
+sudo reboot
+```
+
+Log in on the first text console (`tty1`). Sway starts automatically.
 
 > [!TIP]
 > Before starting Sway, check [Customize](#customize) to set your display scale and keyboard layout.
@@ -252,6 +261,28 @@ Two more details:
 
 3. Reload Sway with `Super` + `Shift` + `C`, then close and reopen your apps.
 
+**The brightness keys do not work**
+
+1. Check that `video` appears in your groups:
+
+   ```bash
+   groups
+   ```
+
+2. If it is missing, add your user and restart:
+
+   ```bash
+   sudo usermod -aG video $USER
+   sudo reboot
+   ```
+
+3. If it is there, check that `brightness-udev` is installed, then restart:
+
+   ```bash
+   sudo apt install brightness-udev
+   sudo reboot
+   ```
+
 **Stow reports a conflict**
 
 A normal file already exists where the symlink should go. Move it to `~/dotfiles-backup` and run the `stow` command again.
@@ -297,7 +328,13 @@ sudo apt install -y $(grep -v '^#' requirements.txt)
 
 If apt cannot find a package, remove it from `requirements.txt` and run the command again.
 
-**4. Back up your current configs.** Stow never overwrites files. If one already exists, it reports a conflict and stops.
+**4. Allow your user to change the screen brightness.** The brightness keys need your user in the `video` group. `-a` adds you without removing your other groups.
+
+```bash
+sudo usermod -aG video $USER
+```
+
+**5. Back up your current configs.** Stow never overwrites files. If one already exists, it reports a conflict and stops.
 
 ```bash
 mkdir -p ~/dotfiles-backup
@@ -311,7 +348,7 @@ mv ~/.bashrc ~/.profile ~/.inputrc ~/.gtkrc-2.0 ~/dotfiles-backup/ 2>/dev/null
 for d in btop fastfetch foot fuzzel gtk-3.0 gtk-4.0 mako sway waybar; do mv ~/.config/$d ~/dotfiles-backup/ 2>/dev/null; done
 ```
 
-**5. Install the theme, icons and cursor.** They are copied instead of linked, because Flatpak apps may not be able to follow links into this repository. Sway turns them on when it starts.
+**6. Install the theme, icons and cursor.** They are copied instead of linked, because Flatpak apps may not be able to follow links into this repository. Sway turns them on when it starts.
 
 ```bash
 mkdir -p ~/.local/share
@@ -321,19 +358,19 @@ mkdir -p ~/.local/share
 cp -a assets/. ~/.local/share/
 ```
 
-**6. Preview the symlinks.** `-n` changes nothing and `-v` shows what would happen.
+**7. Preview the symlinks.** `-n` changes nothing and `-v` shows what would happen.
 
 ```bash
 stow -nv --no-folding bash btop fastfetch foot fuzzel gtk mako scripts sway waybar
 ```
 
-**7. Create the symlinks**, if there were no conflicts.
+**8. Create the symlinks**, if there were no conflicts.
 
 ```bash
 stow --no-folding bash btop fastfetch foot fuzzel gtk mako scripts sway waybar
 ```
 
-**8. Start Sway.** Log out and log in on `tty1`. If your system boots into a graphical login, press `Ctrl` + `Alt` + `F3`, log in and run:
+**9. Start Sway.** Restart, so the brightness permission takes effect, and log in on `tty1`. If your system boots into a graphical login, press `Ctrl` + `Alt` + `F3`, log in and run:
 
 ```bash
 sway --unsupported-gpu

@@ -25,6 +25,7 @@ slurp
 wl-clipboard
 cliphist
 brightnessctl
+brightness-udev
 libnotify-bin
 lxpolkit
 
