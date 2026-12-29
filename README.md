@@ -16,7 +16,8 @@
 [Quick install](#quick-install) ·
 [Update](#update) ·
 [Keybindings](#keybindings) ·
-[Customize](#customize)
+[Customize](#customize) ·
+[Troubleshooting](#troubleshooting)
 
 </div>
 
@@ -51,7 +52,7 @@ The packages below come from the Ubuntu repositories and are listed in [`require
 
 | Category | Packages | What for |
 |---|---|---|
-| **Desktop** | `sway` `swaybg` `swayidle` `swaylock` `xwayland` `x11-xserver-utils` | Window manager, wallpaper, idle and lock screen, support for X11 apps |
+| **Desktop** | `sway` `swaybg` `swayidle` `swaylock` `xwayland` `x11-xserver-utils` `libglib2.0-bin` | Window manager, wallpaper, idle and lock screen, support for X11 apps, theme settings |
 | **Bar and menus** | `waybar` `fuzzel` | Top bar, app launcher and menus |
 | **Notifications** | `mako-notifier` `libnotify-bin` | Show and send notifications |
 | **Terminal** | `foot` `neovim` `btop` `nvtop` `fastfetch` `bat` `fzf` | Terminal, editor, system and GPU monitors, system info, file viewer, fuzzy search |
@@ -65,7 +66,7 @@ The packages below come from the Ubuntu repositories and are listed in [`require
 
 ### Theme, icons and cursor
 
-These are not in the Ubuntu repositories, so a copy is included in [`assets/`](assets). See [Credits](#credits) for the authors.
+These are not in the Ubuntu repositories, so a copy is included in [`assets/`](assets). The installation copies them to `~/.local/share/`, and Sway turns them on when it starts. See [Credits](#credits) for the authors.
 
 | | Name | Original project |
 |---|---|---|
@@ -83,14 +84,18 @@ git clone https://github.com/Jesus17632/dotfiles.git ~/.dotfiles
 cd ~/.dotfiles
 sudo apt install -y $(grep -v '^#' requirements.txt)
 
+# Back up your current configs
 mkdir -p ~/dotfiles-backup
 mv ~/.bashrc ~/.profile ~/.inputrc ~/.gtkrc-2.0 ~/dotfiles-backup/ 2>/dev/null
 for d in btop fastfetch foot fuzzel gtk-3.0 gtk-4.0 mako sway waybar; do
   mv ~/.config/$d ~/dotfiles-backup/ 2>/dev/null
 done
 
+# Install the theme, icons and cursor
 mkdir -p ~/.local/share
 cp -a assets/. ~/.local/share/
+
+# Link the configs
 stow --no-folding bash btop fastfetch foot fuzzel gtk mako scripts sway waybar
 ```
 
@@ -103,18 +108,21 @@ If you prefer to understand each command, follow the [step-by-step installation]
 
 ## Update
 
-Already installed? Get the latest version with:
+Already installed? Run all of these commands. `git pull` only downloads the changes, the rest installs them:
 
 ```bash
 cd ~/.dotfiles
 git pull
 sudo apt install -y $(grep -v '^#' requirements.txt)
+mkdir -p ~/.local/share
 cp -a assets/. ~/.local/share/
 stow --no-folding bash btop fastfetch foot fuzzel gtk mako scripts sway waybar
 swaymsg reload
 ```
 
 If `git pull` complains about local changes, save them first with `git stash`, pull again, and restore them with `git stash pop`.
+
+If the icons, theme or cursor do not change, log out and log in again. Still not working? See [Troubleshooting](#troubleshooting).
 
 ## Keybindings
 
@@ -182,6 +190,16 @@ Replace `~/.dotfiles/wallpaper/wallpaper.jpg` with your own image, or change the
 output * bg ~/Pictures/my-wallpaper.jpg fill
 ```
 
+### Theme, icons and cursor
+
+Look for the `Tema, iconos y cursor` block at the end of the file. For example, to use other icons:
+
+```
+gsettings set org.gnome.desktop.interface icon-theme 'Adwaita'
+```
+
+For the cursor, also change the `seat seat0 xcursor_theme` line. The icons in the app launcher are set by `icon-theme` in `~/.config/fuzzel/fuzzel.ini`.
+
 ### Keyboard layout
 
 The default is US English with accents on the right `Alt` key. Look for the `input type:keyboard` block:
@@ -215,6 +233,32 @@ Two more details:
 
 - `WLR_NO_HARDWARE_CURSORS=1`, also in `~/.profile`, avoids cursor problems on NVIDIA. You can delete that line on Intel or AMD.
 - In Waybar, the GPU module only reads NVIDIA cards and shows `off` on the rest. The temperature module reads Intel CPUs. Remove them from `modules-left` in `~/.config/waybar/config` if you do not need them.
+
+## Troubleshooting
+
+**The theme, icons or cursor are not applied**
+
+1. Check that the files are there. You should see `kora-yellow`, `Future-cursors` and `Orchis-Yellow-Dark`:
+
+   ```bash
+   ls ~/.local/share/icons ~/.local/share/themes
+   ```
+
+2. If they are missing, copy them:
+
+   ```bash
+   mkdir -p ~/.local/share && cp -a ~/.dotfiles/assets/. ~/.local/share/
+   ```
+
+3. Reload Sway with `Super` + `Shift` + `C`, then close and reopen your apps.
+
+**Stow reports a conflict**
+
+A normal file already exists where the symlink should go. Move it to `~/dotfiles-backup` and run the `stow` command again.
+
+**Everything looks too big or too small**
+
+Change the [display scale](#display-scale).
 
 ## More details
 
@@ -267,7 +311,7 @@ mv ~/.bashrc ~/.profile ~/.inputrc ~/.gtkrc-2.0 ~/dotfiles-backup/ 2>/dev/null
 for d in btop fastfetch foot fuzzel gtk-3.0 gtk-4.0 mako sway waybar; do mv ~/.config/$d ~/dotfiles-backup/ 2>/dev/null; done
 ```
 
-**5. Install the theme, icons and cursor.** They are copied instead of linked, because Flatpak apps may not be able to follow links into this repository.
+**5. Install the theme, icons and cursor.** They are copied instead of linked, because Flatpak apps may not be able to follow links into this repository. Sway turns them on when it starts.
 
 ```bash
 mkdir -p ~/.local/share
@@ -363,8 +407,9 @@ Run these commands from `~/.dotfiles`. The `--no-folding` option links individua
 ├── waybar/        → ~/.config/waybar/
 ├── assets/          theme, icons and cursor, copied to ~/.local/share/
 ├── screenshots/     images for this README
-├── LICENSES/        license of the bundled themes
 ├── wallpaper/       read directly by Sway
+├── LICENSES/        license of the bundled themes
+├── LICENSE          license of the configs and scripts
 ├── requirements.txt
 └── README.md
 ```

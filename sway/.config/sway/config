@@ -196,3 +196,14 @@ for_window [class=".*"] inhibit_idle fullscreen
 
 # Transparencia para VSCodium
 for_window [app_id="com.visualstudio.CodeOSS"] opacity 0.88
+
+### ========== Tema, iconos y cursor ==========
+# Las apps GTK leen estos valores; exec_always los aplica al entrar y al recargar
+exec_always {
+    gsettings set org.gnome.desktop.interface gtk-theme 'Orchis-Yellow-Dark'
+    gsettings set org.gnome.desktop.interface icon-theme 'kora-yellow'
+    gsettings set org.gnome.desktop.interface cursor-theme 'Future-cursors'
+    gsettings set org.gnome.desktop.interface cursor-size 24
+    gsettings set org.gnome.desktop.interface font-name 'Inter 9'
+    gsettings set org.gnome.desktop.interface color-scheme 'prefer-dark'
+}

@@ -17,6 +17,7 @@ fuzzel
 mako-notifier
 xwayland
 x11-xserver-utils
+libglib2.0-bin
 
 # Wayland utilities
 grim
