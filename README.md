@@ -113,6 +113,9 @@ Log in on the first text console (`tty1`). Sway starts automatically.
 > [!TIP]
 > Before starting Sway, check [Customize](#customize) to set your display scale and keyboard layout.
 
+> [!NOTE]
+> On Ubuntu Server, Wi-Fi may need one extra step. See [Troubleshooting](#troubleshooting).
+
 If you prefer to understand each command, follow the [step-by-step installation](#step-by-step-installation).
 
 ## Update
@@ -282,6 +285,32 @@ Two more details:
    sudo apt install brightness-udev
    sudo reboot
    ```
+
+**The Wi-Fi menu shows no networks (Ubuntu Server)**
+
+The menu needs NetworkManager, but Ubuntu Server uses `systemd-networkd` by default.
+
+1. Check who manages your Wi-Fi card:
+
+   ```bash
+   nmcli device status
+   ```
+
+2. If it shows as `unmanaged`, switch to NetworkManager. Your saved network is kept. **Do not do this over SSH:** if something fails, you could lose access to the machine.
+
+   ```bash
+   printf 'network:\n  version: 2\n  renderer: NetworkManager\n' | sudo tee /etc/netplan/90-networkmanager.yaml
+   sudo chmod 600 /etc/netplan/90-networkmanager.yaml
+   sudo netplan generate
+   ```
+
+3. If `netplan generate` shows no errors, restart:
+
+   ```bash
+   sudo reboot
+   ```
+
+To undo it, delete that file and restart.
 
 **Stow reports a conflict**
 
